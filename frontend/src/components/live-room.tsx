@@ -40,6 +40,7 @@ function TranscriptWorkspace({ roomName }: { roomName: string }) {
   const [notes, setNotes] = useState<MeetingNotes | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [analysisError, setAnalysisError] = useState("");
+  const [savedMeeting, setSavedMeeting] = useState(false);
 
   const addSegment = useCallback((line: TranscriptLine) => {
     setTranscript((current) => current.some((item) => item.id === line.id) ? current : [...current, line].slice(-300));
@@ -58,6 +59,7 @@ function TranscriptWorkspace({ roomName }: { roomName: string }) {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not generate meeting notes.");
       setNotes(data.notes);
+      setSavedMeeting(Boolean(data.persisted));
     } catch (error) {
       setAnalysisError(error instanceof Error ? error.message : "Analysis failed.");
     } finally {
@@ -83,6 +85,7 @@ function TranscriptWorkspace({ roomName }: { roomName: string }) {
       {analysisError && <p className="error-msg">{analysisError}</p>}
       {notes && <div className="meeting-notes">
         <h3><FileText size={17}/> Meeting summary</h3>
+        <p className="save-status">{savedMeeting ? "Saved to your MeetMind history." : "Generated for this session. Configure Supabase persistence to save it to your account."}</p>
         <p>{notes.summary}</p>
         {notes.decisions.length > 0 && <><h4>Decisions</h4><ul>{notes.decisions.map((item, index) => <li key={index}>{item}</li>)}</ul></>}
         <h4><ListChecks size={16}/> Action items</h4>
