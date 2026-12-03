@@ -3,6 +3,8 @@
 import { useMemo, useState } from "react";
 import { Activity, ArrowUpRight, AudioLines, CalendarDays, Check, ChevronDown, CircleHelp, Clock3, Command, FileText, Headphones, Mic, MoreHorizontal, Plus, Search, Send, Settings2, ShieldCheck, Sparkles, Users, Video, WandSparkles, X } from "lucide-react";
 import { LiveRoom } from "@/components/live-room";
+import { AuthGate, useMeetMindAuth } from "@/components/auth-gate";
+import { MeetingHistory } from "@/components/meeting-history";
 
 type Task = { id: number; title: string; owner: string; due: string; done: boolean };
 const initialTasks: Task[] = [
@@ -17,7 +19,8 @@ const transcript = [
   { time: "09:45", speaker: "Olivia Chen", color: "violet", text: "Perfect. Let's align on the experiment and get a first version in front of users next week." }
 ];
 
-export default function Home() {
+function Dashboard() {
+  const { user, session, supabase } = useMeetMindAuth();
   const [tab, setTab] = useState<"overview" | "transcript" | "actions">("overview");
   const [tasks, setTasks] = useState(initialTasks);
   const [query, setQuery] = useState("");
@@ -46,7 +49,7 @@ export default function Home() {
       <div className="nav-label space-top">YOUR SPACE</div>
       <button className="nav-item"><Users size={17}/> Team</button>
       <button className="nav-item"><Settings2 size={17}/> Settings</button>
-      <div className="sidebar-bottom"><div className="upgrade-card"><div className="upgrade-icon"><Sparkles size={16}/></div><strong>Make every meeting count</strong><p>Turn conversations into clear next steps.</p><button onClick={()=>setShowRoom(true)}>Start a meeting <ArrowUpRight size={14}/></button></div><div className="profile"><div className="avatar me">NG</div><div><strong>Neha Gill</strong><small>Personal account</small></div><MoreHorizontal size={18}/></div></div>
+      <div className="sidebar-bottom"><div className="upgrade-card"><div className="upgrade-icon"><Sparkles size={16}/></div><strong>Make every meeting count</strong><p>Turn conversations into clear next steps.</p><button onClick={()=>setShowRoom(true)}>Start a meeting <ArrowUpRight size={14}/></button></div><div className="profile"><div className="avatar me">{(user?.email ?? "MM").slice(0,2).toUpperCase()}</div><div><strong>{user?.email ?? "Signed in"}</strong><small>Personal account</small></div><button className="signout-btn" onClick={()=>void supabase?.auth.signOut()}>Sign out</button></div></div>
     </aside>
     <section className="main-area">
       <header className="topbar"><div className="crumb">Workspace <span>/</span> Overview</div><div className="top-actions"><div className="search"><Search size={15}/><input placeholder="Search meetings..." value={query} onChange={e=>setQuery(e.target.value)}/><kbd>⌘ K</kbd></div><button className="icon-btn"><CircleHelp size={18}/></button><div className="avatar me small">NG</div></div></header>
@@ -57,7 +60,8 @@ export default function Home() {
           <div className="stat-card"><div className="stat-top"><span>Time saved</span><Clock3 size={17}/></div><div className="stat-value">3.4 <em>hrs</em></div><small>With AI-generated notes</small><div className="stat-foot"><span className="mint-dot"/> That's almost half a workday</div></div>
           <div className="stat-card"><div className="stat-top"><span>Action items</span><Check size={17}/></div><div className="stat-value">{tasks.length.toString().padStart(2,"0")} <span className="trend">{complete} done</span></div><small>Across your recent meetings</small><div className="progress"><i style={{width:`${complete/tasks.length*100}%`}}/></div></div>
         </div>
-        <div className="section-heading"><div><h2>Recent meetings</h2><p>Your conversations, organized and ready to revisit.</p></div><button className="text-btn">View all <ArrowUpRight size={15}/></button></div>
+        <MeetingHistory />
+        <div className="section-heading"><div><h2>Demo meeting preview</h2><p>Your conversations, organized and ready to revisit.</p></div><button className="text-btn">View all <ArrowUpRight size={15}/></button></div>
         <article className="meeting-card">
           <div className="meeting-main"><div className="meeting-icon"><Video size={20}/></div><div className="meeting-title"><div className="meeting-tags"><span className="tag">PRODUCT</span><span className="tag soft">DEMO MEETING</span></div><h3>Product strategy sync</h3><p><CalendarDays size={13}/> Today, 9:30 AM <span>·</span><Users size={13}/> 4 participants <span>·</span><Clock3 size={13}/> 32 min</p></div><button className="dots"><MoreHorizontal size={19}/></button></div>
           <div className="meeting-summary"><div className="summary-label"><Sparkles size={14}/> AI SUMMARY</div><p>The team aligned on prioritizing the onboarding experience this quarter. Next up: validate the funnel drop-off points and prepare a focused experiment for next week.</p><div className="meeting-bottom"><div className="attendees"><div className="avatar violet">OC</div><div className="avatar blue">ML</div><div className="avatar amber">JR</div><span>+1</span></div><div className="meeting-links"><button onClick={()=>setTab("transcript")}><FileText size={14}/> Transcript</button><button onClick={()=>setTab("actions")}><Check size={14}/> 3 actions</button></div></div></div>
@@ -68,8 +72,11 @@ export default function Home() {
         </div>
         <div className="footnote"><ShieldCheck size={14}/> Your meetings stay yours. Privacy-first by design. <span>·</span> <button onClick={()=>setDemo(!demo)}>{demo?"Demo workspace":"Demo mode off"}</button></div>
         {tab!=="overview"&&<div className="detail-overlay"><div className="detail-panel"><div className="detail-top"><div><span className="eyebrow">PRODUCT STRATEGY SYNC</span><h2>{tab==="transcript"?"Meeting transcript":"Action items"}</h2></div><button className="icon-btn" onClick={()=>setTab("overview")}><X size={18}/></button></div>{tab==="transcript"?transcript.filter(t=>(t.text+" "+t.speaker).toLowerCase().includes(query.toLowerCase())).map((t,i)=><div className="transcript-line" key={i}><time>{t.time}</time><div><strong>{t.speaker}</strong><p>{t.text}</p></div></div>):tasks.map(t=><label className={`task detail-task ${t.done?"done":""}`} key={t.id}><input type="checkbox" checked={t.done} onChange={()=>setTasks(old=>old.map(x=>x.id===t.id?{...x,done:!x.done}:x))}/><span className="task-check"><Check size={12}/></span><span className="task-copy"><strong>{t.title}</strong><small>{t.owner} · {t.due}</small></span></label>)}</div></div>}
-        {showRoom&&<LiveRoom onClose={()=>setShowRoom(false)}/>}
+        {showRoom&&<LiveRoom accessToken={session?.access_token ?? ""} onClose={()=>setShowRoom(false)}/>}
       </div>
     </section>
   </main>;
 }
+
+
+export default function Home() { return <AuthGate><Dashboard /></AuthGate>; }
