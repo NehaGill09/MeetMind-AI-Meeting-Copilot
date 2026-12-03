@@ -57,7 +57,7 @@ Configure `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, and `OPENAI_AP
 3. Configure `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and the server-only `SUPABASE_SERVICE_ROLE_KEY` in the frontend environment.
 4. Sign up or sign in with email and password. If email confirmation is enabled, confirm the address before signing in. The browser queries meeting history using the user session and Supabase RLS.
 5. The analysis endpoint receives the session access token in its `Authorization: Bearer <access-token>` header. It validates that token with Supabase Auth before writing rows with the authenticated user's ID. Never expose the service-role key in browser code.
-4. The current room UI does not yet include a sign-in flow or attach a Supabase access token. Without that integration, AI notes are returned to the active browser session but are not persisted. Add Supabase Auth to enable the save path end to end.
+6. The signed-in room sends the current access token with generated notes. The API saves the meeting, transcript, and action items, and the dashboard displays saved meeting history.
 
 ## Transcript and analysis flow
 1. LiveKit Agents publishes completed user/agent transcript segments to the `lk.transcription` text stream.
@@ -75,6 +75,7 @@ Configure `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, and `OPENAI_AP
 
 ## Current limitations
 - LiveKit, OpenAI, and Supabase credentials are required for provider-backed functionality.
-- The room UI currently does not include Supabase sign-in, so its notes are not yet persisted from the UI; the authenticated API save path is ready for a future auth integration.
+- Email confirmation behavior depends on your Supabase Auth settings. If enabled, users must confirm their email before signing in.
+- A signed-in browser session and server-only `SUPABASE_SERVICE_ROLE_KEY` are both required for meeting persistence.
 - Speaker diarization, PDF export, semantic search, and production deployment hardening are not implemented.
 - No frontend build, automated test suite, or live meeting has been run as part of these commits.
