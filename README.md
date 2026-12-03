@@ -1,29 +1,31 @@
 # MeetMind — AI Meeting Copilot
 
-MeetMind is a real-time meeting assistant starter built with Next.js, LiveKit Agents, OpenAI, and Supabase. It provides a meeting workspace, live-room connection flow, transcript/action-item workspace, and an optional Python voice agent.
+MeetMind is a real-time meeting assistant built with Next.js, LiveKit Agents, OpenAI, and Supabase. It combines a meeting workspace with a voice-agent room, live transcript capture, and AI-generated meeting notes.
 
-> **Status:** Initial implementation committed. Runtime builds and live provider connections have not yet been executed in this environment.
+> **Implementation status:** The transcript UI, OpenAI notes endpoint, and optional authenticated Supabase persistence are committed. Provider-backed runtime builds and live meeting tests have not yet been executed in this environment.
 
 ## Features
 - Next.js App Router dashboard with responsive meeting workspace.
 - LiveKit room connection UI with microphone controls and room status.
 - Server-side LiveKit access-token endpoint (credentials remain on the server).
-- Python LiveKit Agent using OpenAI's realtime model plugin.
-- Meeting notes, transcript and action-item workspace with local demo data.
-- Supabase SQL schema for meetings, transcript segments, and action items.
-- Environment template and Dockerfile for the web app.
+- Python LiveKit Agent using OpenAI Realtime and Silero VAD.
+- LiveKit Agents 1.0 `lk.transcription` text-stream capture in the browser, with final-segment deduplication.
+- OpenAI-powered structured meeting summary, decisions, and action-item extraction.
+- Optional Supabase persistence for authenticated users: meeting, transcript segments, and action items.
+- Supabase schema with row-level security policies.
+- Dockerfiles, Docker Compose, GitHub Actions workflow, and architecture notes.
 
 ## Architecture
-- `frontend/`: Next.js + TypeScript UI and token endpoint.
+- `frontend/`: Next.js + TypeScript UI, LiveKit token endpoint, and meeting-analysis API.
 - `agent/`: Python LiveKit Agents worker.
-- `supabase/schema.sql`: optional persistent storage schema.
+- `supabase/schema.sql`: meetings, transcript segments, action items, and RLS policies.
 
 ## Requirements
 - Node.js 20+
 - Python 3.10+
 - LiveKit Cloud project (or self-hosted LiveKit server)
 - OpenAI API key
-- Optional Supabase project
+- Supabase project for authenticated persistence
 
 ## Run the web app
 ```bash
@@ -32,7 +34,7 @@ cp .env.example .env.local
 npm install
 npm run dev
 ```
-Open http://localhost:3000. Set `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` in `.env.local` to enable room token generation.
+Open http://localhost:3000. Set `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` to enable room token generation. Set `OPENAI_API_KEY` to enable AI-generated notes.
 
 ## Run the voice agent
 ```bash
@@ -47,14 +49,28 @@ python agent.py dev
 ```
 Configure `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, and `OPENAI_API_KEY` in `agent/.env`.
 
-## Supabase
-Run `supabase/schema.sql` in the Supabase SQL editor, then set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in the frontend environment. The current UI uses local demo state; database persistence is the next integration step.
+## Supabase persistence
+1. Run `supabase/schema.sql` in the Supabase SQL editor.
+2. Configure `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and the server-only `SUPABASE_SERVICE_ROLE_KEY` in the frontend environment.
+3. The analysis endpoint accepts a Supabase access token in its `Authorization: Bearer <access-token>` header. It validates that token with Supabase Auth before writing rows with the authenticated user's ID. Never expose the service-role key in browser code.
+4. The current room UI does not yet include a sign-in flow or attach a Supabase access token. Without that integration, AI notes are returned to the active browser session but are not persisted. Add Supabase Auth to enable the save path end to end.
 
-## Security notes
+## Transcript and analysis flow
+1. LiveKit Agents publishes completed user/agent transcript segments to the `lk.transcription` text stream.
+2. The room UI receives final segments and displays them live.
+3. Selecting **Generate meeting notes** sends the transcript to the server-side analysis route.
+4. The route calls OpenAI for a JSON summary, decisions, and action items.
+5. If a valid Supabase user access token is supplied, the route persists the meeting and related rows. Otherwise it returns the notes without persistence.
+
+## Security and privacy
 - Never commit `.env.local`, `.env`, API keys, or LiveKit secrets.
-- The token endpoint validates room and participant identifiers and signs tokens server-side.
-- Obtain consent from everyone before recording or transcribing a meeting. This starter does not silently record.
-- Do not use the demo transcript as a real meeting record.
+- The LiveKit token endpoint signs room access tokens server-side.
+- The analysis route validates a Supabase user token before using the server-only service-role key.
+- Obtain consent from everyone before transcribing a meeting. Transcript text is sent to your configured OpenAI provider.
+- Do not use demo dashboard content as a real meeting record.
 
 ## Current limitations
-The UI includes a demo workspace and a LiveKit connection path. A working voice session requires valid provider credentials and a running agent worker. Transcript persistence, speaker diarization, PDF export, and semantic search are planned follow-ups, not claimed as complete in this starter.
+- LiveKit, OpenAI, and Supabase credentials are required for provider-backed functionality.
+- The room UI currently does not include Supabase sign-in, so its notes are not yet persisted from the UI; the authenticated API save path is ready for a future auth integration.
+- Speaker diarization, PDF export, semantic search, and production deployment hardening are not implemented.
+- No frontend build, automated test suite, or live meeting has been run as part of these commits.
