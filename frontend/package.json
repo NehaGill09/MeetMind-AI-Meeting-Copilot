@@ -16,7 +16,8 @@
     "next": "15.1.6",
     "react": "19.0.0",
     "react-dom": "19.0.0",
-    "livekit-server-sdk": "2.9.6"
+    "livekit-server-sdk": "2.9.6",
+    "@supabase/supabase-js": "2.49.1"
   },
   "devDependencies": {
     "@types/node": "22.10.7",
