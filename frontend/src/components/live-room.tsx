@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { LiveKitRoom, RoomAudioRenderer, ControlBar, useRoomContext } from "@livekit/components-react";
-import { ConnectionState, type TextStreamReader } from "livekit-client";
+import { ConnectionState } from "livekit-client";
 import { Headphones, Mic, PhoneOff, X, Wifi, LoaderCircle, FileText, ListChecks } from "lucide-react";
 
 type TranscriptLine = { id: string; speaker: string; text: string };
@@ -17,7 +17,7 @@ function RoomStatus() {
 function TranscriptCapture({ onSegment }: { onSegment: (line: TranscriptLine) => void }) {
   const room = useRoomContext();
   useEffect(() => {
-    const handler = async (reader: TextStreamReader, participantIdentity: string) => {
+    room.registerTextStreamHandler("lk.transcription", async (reader, participantIdentity) => {
       try {
         const text = await reader.readAll();
         const attributes = reader.info.attributes ?? {};
@@ -29,8 +29,7 @@ function TranscriptCapture({ onSegment }: { onSegment: (line: TranscriptLine) =>
       } catch (error) {
         console.error("Could not read MeetMind transcript stream:", error);
       }
-    };
-    room.registerTextStreamHandler("lk.transcription", handler);
+    });
     return () => room.unregisterTextStreamHandler("lk.transcription");
   }, [room, onSegment]);
   return null;
