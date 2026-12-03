@@ -11,7 +11,9 @@ MeetMind is a real-time meeting assistant built with Next.js, LiveKit Agents, Op
 - Python LiveKit Agent using OpenAI Realtime and Silero VAD.
 - LiveKit Agents 1.0 `lk.transcription` text-stream capture in the browser, with final-segment deduplication.
 - OpenAI-powered structured meeting summary, decisions, and action-item extraction.
-- Optional Supabase persistence for authenticated users: meeting, transcript segments, and action items.
+- Supabase email/password sign-in and sign-up screen.
+- Authenticated meeting history with saved summaries and action items.
+- Supabase persistence for signed-in users: meeting, transcript segments, and action items.
 - Supabase schema with row-level security policies.
 - Dockerfiles, Docker Compose, GitHub Actions workflow, and architecture notes.
 
@@ -51,8 +53,10 @@ Configure `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, and `OPENAI_AP
 
 ## Supabase persistence
 1. Run `supabase/schema.sql` in the Supabase SQL editor.
-2. Configure `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and the server-only `SUPABASE_SERVICE_ROLE_KEY` in the frontend environment.
-3. The analysis endpoint accepts a Supabase access token in its `Authorization: Bearer <access-token>` header. It validates that token with Supabase Auth before writing rows with the authenticated user's ID. Never expose the service-role key in browser code.
+2. In Supabase Authentication, enable Email provider and configure your site URL and redirect URLs for local and deployed environments.
+3. Configure `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and the server-only `SUPABASE_SERVICE_ROLE_KEY` in the frontend environment.
+4. Sign up or sign in with email and password. If email confirmation is enabled, confirm the address before signing in. The browser queries meeting history using the user session and Supabase RLS.
+5. The analysis endpoint receives the session access token in its `Authorization: Bearer <access-token>` header. It validates that token with Supabase Auth before writing rows with the authenticated user's ID. Never expose the service-role key in browser code.
 4. The current room UI does not yet include a sign-in flow or attach a Supabase access token. Without that integration, AI notes are returned to the active browser session but are not persisted. Add Supabase Auth to enable the save path end to end.
 
 ## Transcript and analysis flow
