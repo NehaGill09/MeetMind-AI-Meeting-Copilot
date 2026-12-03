@@ -52,7 +52,7 @@ function TranscriptWorkspace({ roomName }: { roomName: string }) {
     try {
       const response = await fetch("/api/meetings/analyze", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
         body: JSON.stringify({ roomName, transcript }),
       });
       const data = await response.json();
@@ -93,7 +93,7 @@ function TranscriptWorkspace({ roomName }: { roomName: string }) {
   );
 }
 
-export function LiveRoom({ onClose }: { onClose: () => void }) {
+export function LiveRoom({ onClose, accessToken }: { onClose: () => void; accessToken: string }) {
   const [roomName,setRoomName] = useState("neha-product-sync");
   const [identity,setIdentity] = useState("Neha");
   const [token,setToken] = useState("");
